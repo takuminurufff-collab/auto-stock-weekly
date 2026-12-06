@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自動車株ウィークリー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 新聞の経済面グラフィックス。結論が見出し、数字には日付と出典
+   IDEA: 駅の発車時刻表。銘柄を「便」のように左の大きな数字で並べる
+   PICTURE: 7銘柄の週間騰落を左右に振り分けた横棒グラフ（最初の画面）
+   COLOUR and TYPE: 白・黒・シグナルレッド・グレー1色／Archivo + Noto Sans JP
+   LAYOUT: 太い上罫、左揃え、左列にコードを大きく吊るす */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#111,#f2f2f2);--line:light-dark(#dcdcdc,#2c2c2c);--red:#e4002b;--up:light-dark(#111,#f2f2f2);--panel:light-dark(#f4f4f4,#181818)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.num,.code{font-family:"Archivo","Noto Sans JP",sans-serif;font-variation-settings:"wdth" 112;font-feature-settings:"tnum"}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.band+.band{padding-top:0}
+header.top{border-top:10px solid var(--rule);padding:18px max(5vw,16px) 0}
+.mast{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:12px}
+.mast b{font-family:"Archivo",sans-serif;font-variation-settings:"wdth" 125;font-weight:800;font-size:20px}
+.mast span{color:var(--grey);font-size:14px}
+h1{font-size:clamp(28px,4.4vw,48px);line-height:1.15;font-weight:900;margin:28px 0 14px;text-wrap:balance;max-width:22em}
+.lead{font-size:17px;max-width:42em;margin:0 0 24px}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.25;font-weight:900;margin:0 0 6px;padding-top:14px;border-top:4px solid var(--rule);text-wrap:balance}
+.sub{color:var(--grey);font-size:14px;margin:0 0 20px}
+nav.scroll{display:flex;gap:6px;flex-wrap:nowrap;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:2px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);outline:2px solid var(--red)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.first{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:860px){.first{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;gap:0}
+.kpi{border-top:1px solid var(--line);padding:14px 0}
+.kpi .v{font-family:"Archivo",sans-serif;font-variation-settings:"wdth" 112;font-weight:800;font-size:clamp(32px,4vw,44px);line-height:1.05}
+.kpi .l{font-size:14px;color:var(--grey)}
+.kpi .d{font-size:15px}
+.red{color:var(--red)}
+.chart{border-top:4px solid var(--rule);padding-top:10px}
+.chart .cap{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--grey);flex-wrap:wrap}
+.bars{list-style:none;margin:8px 0 0;padding:0}
+.bars li{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,1fr) 4.5em;align-items:center;gap:0;border-bottom:1px solid var(--line);min-height:48px}
+.bars .nm{font-weight:700;font-size:15px;line-height:1.2}
+.bars .nm small{display:block;color:var(--grey);font-weight:400;font-size:13px}
+.bars .neg{display:flex;justify-content:flex-end;border-right:2px solid var(--rule);height:28px}
+.bars .pos{display:flex;height:28px}
+.bars i{display:block;height:100%}
+.bars .neg i{background:var(--red)}
+.bars .pos i{background:var(--up)}
+.bars .pc{text-align:right;font-weight:800;white-space:nowrap}
+.note{font-size:13px;color:var(--grey);margin:10px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+thead th{border-bottom:2px solid var(--rule);font-size:13px;color:var(--grey);font-weight:500}
+td.r,th.r{text-align:right;white-space:nowrap}
+.tk .code{font-size:22px;font-weight:800;display:block;line-height:1}
+.ok{font-weight:700}
+.warn{color:var(--red);font-weight:700}
+.timeline{display:grid;gap:0}
+.ev{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:0 20px;border-top:1px solid var(--line);padding:16px 0}
+.ev .dt{font-family:"Archivo",sans-serif;font-variation-settings:"wdth" 112;font-weight:800;font-size:26px;line-height:1.05}
+.ev .dt small{display:block;font-size:13px;font-weight:400;color:var(--grey);font-family:"Noto Sans JP",sans-serif}
+.ev h3{margin:0 0 4px;font-size:18px;line-height:1.35}
+.ev p{margin:0 0 6px;max-width:44em}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border:1px solid currentColor;border-radius:2px;margin-right:6px;white-space:nowrap}
+.tag.res{color:var(--ink)}.tag.fc{color:var(--red)}
+.eff{font-size:15px;color:var(--grey)}
+@media(max-width:600px){.ev{grid-template-columns:minmax(0,1fr)}.ev .dt{margin-bottom:6px}.bars li{grid-template-columns:6em minmax(0,1fr) minmax(0,1fr) 4em}}
+.scen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:760px){.scen{grid-template-columns:minmax(0,1fr)}}
+.scen div{background:var(--panel);padding:16px 18px}
+.scen h3{margin:0 0 6px;font-size:17px}
+.scen p{margin:0;font-size:15px}
+.check{columns:2 18em;gap:32px;padding-left:1.2em;margin:0}
+.check li{break-inside:avoid;margin-bottom:8px}
+.src{font-size:14px;padding-left:1.2em;columns:2 22em;gap:32px}
+.src li{break-inside:avoid;margin-bottom:6px}
+.src a{color:var(--ink);overflow-wrap:anywhere}
+footer{border-top:10px solid var(--rule);font-size:14px;color:var(--grey)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+@media(max-width:820px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{padding:18px 20px 18px 0;border-bottom:1px solid var(--line)}
+.card+.card{padding-left:20px;border-left:1px solid var(--line)}
+@media(max-width:820px){.card+.card{padding-left:0;border-left:0}}
+.card .code{font-size:clamp(36px,5vw,52px);font-weight:800;line-height:1}
+.card h3{margin:4px 0 10px;font-size:20px}
+.card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0 0 12px;font-size:15px}
+.card dt{color:var(--grey)}.card dd{margin:0;text-align:right;font-weight:700}
+.card p{margin:0;font-size:15px}
+tr.f td{background:var(--panel)}
+.back{list-style:none;padding:0;margin:0}.back li{border-top:1px solid var(--line);padding:10px 0}.back a{color:var(--ink);font-weight:700}
+.scroll{overflow-x:auto}
+html{scroll-padding-top:72px}
+@media(prefers-reduced-motion:no-preference){.bars i{animation:grow .8s ease-out both}@keyframes grow{from{transform:scaleX(0)}}.bars .neg i{transform-origin:right}.bars .pos i{transform-origin:left}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--grey)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="mast"><b>自動車株ウィークリー</b><span>第2号｜対象週 2026年11月30日〜12月4日｜作成 12月7日</span></div>
+  <h1>1ドル160円台の円安でも自動車株は二手に分かれた。トヨタ・ホンダは上がり、日産は7%下げた</h1>
+  <p class="lead">ドル円は12月1日に約4カ月ぶりの160円台後半へ進みましたが、円安の追い風を受けたのはトヨタ・ホンダ・デンソー・SUBARUだけでした。日産は2日に8%安、スズキとマツダも週間で4〜6%下げています。同じ1日には11月の国内新車販売（3.6%減）とEUのハイブリッド車輸入枠の開始が重なり、「円安なら自動車株は全部上がる」とは言えない1週間でした。</p>
+</div></header>
+
+<nav class="scroll" aria-label="セクション"><a href="#move">今週の値動き</a><a href="#focus">注目3銘柄</a><a href="#table">銘柄と指標</a><a href="#past">先週のイベント（結果）</a><a href="#next">今週のイベント（予想）</a><a href="#scen">3つのシナリオ</a><a href="#check">数字の確かめ方</a><a href="#src">出典</a><a href="#back">バックナンバー</a></nav>
+
+<section class="band" id="move"><div class="wrap first">
+  <div class="kpis">
+    <div class="kpi"><div class="l">日産（7201）12/4終値</div><div class="v num red">241.0円</div><div class="d">週間 <b class="red">−7.3%</b>（11/27 260.1円から）。7銘柄で最大の下げ</div></div>
+    <div class="kpi"><div class="l">ドル円 週末（12/4 NY引け）</div><div class="v num">160.72円</div><div class="d">前週末（159.55円）比 約+1.2円の円安＊。週中に一時161円台</div></div>
+    <div class="kpi"><div class="l">11月の国内新車販売</div><div class="v num red">−3.6%</div><div class="d">35万6,247台。軽は5.4%減で4カ月連続の前年割れ</div></div>
+  </div>
+  <div class="chart">
+    <div class="cap"><span>主要7銘柄の週間騰落率</span><span>← 下落｜上昇 →</span></div>
+    <ul class="bars" id="bars"></ul>
+    <p class="note">基準は11/27終値、比較は12/4終値（7銘柄とも同じ日付で取得できました）。＊ドル円の前週末値は前号のOANDA週間まとめ、今週末値は外為どっとコムの12/7記事の値で、出典が異なります。</p>
+  </div>
+</div></section>
+
+<section class="band" id="focus"><div class="wrap">
+  <h2>注目3銘柄：トヨタ・ホンダ・日産</h2>
+  <p class="sub">毎週かならず追う3銘柄。第3回（割安株スクリーナー）と第6回（予測の答え合わせ）でも使います。</p>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band" id="table"><div class="wrap">
+  <h2>銘柄と指標：日産のPBRは0.18倍まで下がった</h2>
+  <p class="sub">株価は12/4終値。PER・PBR・配当利回りは株探の表示値（12/4終値ベース、取得 12/7）。ROEは前号と同じ出典の値。「検算」は PER × ROE と PBR を比べたもの。</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>銘柄</th><th class="r">終値</th><th class="r">週間</th><th class="r">PER</th><th class="r">PBR</th><th class="r">ROE</th><th class="r">配当利回り</th><th>検算 PER×ROE</th><th>今週の材料</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table></div>
+  <p class="note">PERはいずれも今期の会社予想ベース。ROEは「実績」と「予想」と「計算値」が混ざっており、検算がずれる主な理由になっています（下の「数字の確かめ方」参照）。＊デンソーは12/4時点の表示値が取れなかったため、前号の値（11/27終値ベース）を株価の比で直した計算値です。</p>
+</div></section>
+
+<section class="band" id="past"><div class="wrap">
+  <h2>先週のイベントと株価の反応（結果）</h2>
+  <p class="sub">何が起きて、自動車株がどう動いたか。「答え合わせ」は前号（第1号）の予想が実際どうなったか。</p>
+  <div class="timeline" id="past-list"></div>
+</div></section>
+
+<section class="band" id="next"><div class="wrap">
+  <h2>今週と年末までのイベント（予想）</h2>
+  <p class="sub">市場が何を見ていて、結果が自動車株にどう効きやすいか。予想は各出典の見方で、当たるとは限りません。</p>
+  <div class="timeline" id="next-list"></div>
+</div></section>
+
+<section class="band" id="scen"><div class="wrap">
+  <h2>年末までの3つのシナリオ（授業用の例示）</h2>
+  <p class="sub">分解する型：国・市場 → 業種 → 個別企業 → サプライチェーン → 競合 → 指標・株価。これは予測でも投資助言でもありません。</p>
+  <div class="scen">
+    <div><h3>強気</h3><p>12/10のFOMCで利上げ後も米金利が高止まりし、ドル円は160円台を維持。北米比率の高いトヨタ・ホンダ・SUBARUの輸出採算に追い風が続く。AI株から逃げた資金が、割安な大型の自動車株に回る動きも続く。</p></div>
+    <div><h3>中立</h3><p>ドル円は160〜161円台でもみ合い。161円台では為替介入への警戒で上値が重い。12/18の日銀会合を待って様子見となり、株価は個別の材料（日産の再建策、EUの輸入枠の消化状況など）で上下する。</p></div>
+    <div><h3>弱気</h3><p>介入や日銀の利上げで円高に急に振れ、為替差益の期待がしぼむ。国内販売の前年割れが続き、EUのハイブリッド車輸入枠も重荷に。利益の薄い日産・マツダや、国内の軽が主力のスズキほど下げやすい。</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="check"><div class="wrap">
+  <h2>数字の確かめ方：検算がずれたら、まず数字の種類を疑う</h2>
+  <ul class="check">
+    <li><b>PBR ＝ PER × ROE</b>。ホンダは 14.2 × 4.2% ＝ 0.60倍で、PBR 0.59倍とほぼ一致。予想どうしの数字だから合う。</li>
+    <li>トヨタは 11.4 × 9.3% ＝ 1.06倍、PBR表示は1.09倍。ROE 9.3%は前号の計算値（予想EPS 296.9円 ÷ 実績BPS 3,179円）で、株探のPBRとは1株純資産の基準が少し違うと考えられる。</li>
+    <li>スズキは 9.8 × 13.8% ＝ 1.35倍で、PBR 1.17倍とずれる。PERは今期予想、ROEは前期実績のまま。</li>
+    <li>マツダは 7.2 × 1.9% ＝ 0.14倍で、PBR 0.34倍と大きくずれる。前期の利益が落ち込み、実績ROEが低く出ているため。</li>
+    <li>日産はPER 42.2倍でも割高とは言い切れない。利益がゼロに近いとPERは極端に大きくなる。PBR 0.18倍は「資産に比べて利益が出ていない」ことの表れ。</li>
+    <li>ホンダの配当利回り3.82%は株探の表示値で、今期予想配当70円 ÷ 12/4終値1,834円＝3.82%とも一致する。</li>
+    <li>週間騰落率は（12/4終値 ÷ 11/27終値 − 1）で計算。日産は 241.0 ÷ 260.1 − 1 ＝ −7.3%。</li>
+    <li>日付のない数字は使わない。出典URLを最低1つは自分で開いて、終値と日付を確認する。</li>
+  </ul>
+</div></section>
+
+<section class="band" id="src"><div class="wrap">
+  <h2>出典（取得日 2026年12月7日）</h2>
+  <ol class="src" id="src-list"></ol>
+</div></section>
+
+<section class="band" id="back"><div class="wrap">
+  <h2>バックナンバー</h2>
+  <ul class="back">
+    <!-- BACKNUMBER:START 新しい号を一番上に追加 -->
+    <li><a href="2026-12-07.html">第2号　2026年12月7日（対象週 11/30〜12/4）</a></li>
+    <li><a href="2026-11-30.html">第1号　2026年11月30日（対象週 11/24〜27）</a></li>
+    <!-- BACKNUMBER:END -->
+  </ul>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p>自分の学習用のメディアです。公開・共有はしません。AIがまとめた内容は投資助言ではなく、売買の判断は自分で行います。報道の数字は1社の報道だけのものを含むため、正式な数字は各社のIR・適時開示で確かめてください。</p>
+  <p>次号：12月14日（月）。FOMC（12/10）の結果と、ドル円・自動車株の反応を答え合わせします。</p>
+</div></footer>
+
+<script>
+{
+const S=[
+ {c:'7203',n:'トヨタ',f:1,see:'PBRは1.09倍で3社の中で唯一1倍を上回り、ROEも約9.3%（計算値）と目安の8%を超える。日経平均が1,665円下げた12/4も+0.8%と底堅かった。EUのハイブリッド車輸入枠で最も名前が挙がる会社でもある。',p:3474,w:2.66,per:'11.4',pbr:'1.09',roe:'9.3%（計算）',dy:'2.88%',chk:['11.4×9.3%=1.06','ok','ほぼ一致（BPS基準の差）'],m:'11月の国内販売は約1割減。12/3に自己株式の取得状況を開示。12/4はAI株安の中で+0.8%'},
+ {c:'7267',n:'ホンダ',f:1,see:'PBR 0.59倍と1倍割れ。ROE 4.2%は目安の半分ほどで、安さの理由は「稼ぐ力」。週間+3.3%は7銘柄で最大の上げで、円安の追い風が素直に出た。',p:1834,w:3.27,per:'14.2',pbr:'0.59',roe:'4.2%（予想）',dy:'3.82%',chk:['14.2×4.2%=0.60','ok','ほぼ一致'],m:'11/30に+2.3%。11月の国内販売ではN-BOXが16.9%減'},
+ {c:'7201',n:'日産',f:1,see:'PBR 0.18倍とさらに安くなったが、前期は大きな最終赤字でPERは42.2倍。「安い理由」は利益が出ていないこと。メキシコ工場の売却など、再建策が株価の支えになるかを見る。',p:241,w:-7.34,per:'42.2',pbr:'0.18',roe:'—',dy:'無配',chk:['ROE不明','warn','検算できず'],m:'12/1にメキシコの合弁工場COMPASの売却（約590億円）を発表。12/2に8.0%安、12/4も4.4%安'},
+ {c:'7269',n:'スズキ',p:2137,w:-5.86,per:'9.8',pbr:'1.17',roe:'13.8%（実績）',dy:'2.39%',chk:['9.8×13.8%=1.35','warn','ずれ（予想と実績の混在）'],m:'11月の軽の国内販売は5.4%減。5営業日のうち4日下落（個別の材料は確認できず）'},
+ {c:'7261',n:'マツダ',p:1034.5,w:-4.43,per:'7.2',pbr:'0.34',roe:'1.9%（実績）',dy:'5.32%',chk:['7.2×1.9%=0.14','warn','大きくずれ（前期の利益が低い）'],m:'12/2に3.4%安、その後も続落（個別の材料は確認できず）'},
+ {c:'7270',n:'SUBARU',p:2799,w:1.43,per:'14.8',pbr:'0.70',roe:'3.3%（実績）',dy:'4.14%',chk:['14.8×3.3%=0.49','warn','ずれ（予想と実績の混在）'],m:'11月の国内販売は前年を上回った数少ないメーカーの1つ'},
+ {c:'6902',n:'デンソー',s:1,p:1977,w:2.09,per:'13.4（計算）',pbr:'0.96（計算）',roe:'—',dy:'3.74%（計算）',chk:['逆算ROE 7.2%','ok','PBR÷PER'],m:'部品最大手。トヨタと同じく週間で上昇'}
+];
+const max=Math.max(...S.map(x=>Math.abs(x.w)))*1.1;
+const f=(v)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+'%';
+const yen=(v)=>v.toLocaleString('ja-JP',{maximumFractionDigits:1})+'円';
+const unit=(v)=>/計算/.test(v)?v.replace('（','倍（'):v+'倍';
+document.getElementById('bars').innerHTML=S.slice().sort((a,b)=>b.w-a.w).map(x=>`<li><span class="nm">${x.f?'★':''}${x.n}<small class="code">${x.c}</small></span><span class="neg">${x.w<0?`<i style="width:${Math.abs(x.w)/max*100}%"></i>`:''}</span><span class="pos">${x.w>0?`<i style="width:${x.w/max*100}%"></i>`:''}</span><span class="pc num ${x.w<0?'red':''}">${f(x.w)}</span></li>`).join('');
+document.getElementById('cards').innerHTML=S.filter(x=>x.f).map(x=>`<div class="card"><span class="code">${x.c}</span><h3>${x.n}</h3><dl><dt>12/4終値</dt><dd class="num">${yen(x.p)}</dd><dt>週間</dt><dd class="num ${x.w<0?'red':''}">${f(x.w)}</dd><dt>PER</dt><dd class="num">${unit(x.per)}</dd><dt>PBR</dt><dd class="num">${unit(x.pbr)}</dd><dt>ROE</dt><dd>${x.roe}</dd><dt>配当利回り</dt><dd>${x.dy}</dd><dt>検算</dt><dd>${x.chk[0]}</dd></dl><p>${x.see}</p></div>`).join('');
+document.getElementById('tbody').innerHTML=S.map(x=>`<tr${x.f?' class="f"':''}><td class="tk"><span class="code">${x.c}</span>${x.f?'★':''}${x.n}${x.s?'＊':''}</td><td class="r num">${yen(x.p)}</td><td class="r num ${x.w<0?'red':''}">${f(x.w)}</td><td class="r num">${unit(x.per)}</td><td class="r num">${unit(x.pbr)}</td><td class="r">${x.roe}</td><td class="r">${x.dy}</td><td><span class="num">${x.chk[0]}</span><br><span class="${x.chk[1]}">${x.chk[2]}</span></td><td>${x.m}</td></tr>`).join('');
+
+const P=[
+ {d:'11/30',w:'月',t:'【答え合わせ】植田日銀総裁の発言',r:'前号で「結果」として書いたとおり、利上げ路線は維持しつつペースには踏み込まず、為替は「しっかり注視」。この日の自動車株は日産+4.5%、ホンダ+2.3%と全面高で週が始まった。',e:'効き方：日銀 → 為替 → 輸出採算'},
+ {d:'12/1',w:'火',t:'【答え合わせ】11月の国内新車販売は3.6%減',r:'前号は「日付は要確認」としていたが、12/1に公表。35万6,247台で2カ月連続の前年割れ。登録車2.6%減、軽5.4%減（4カ月連続減）。日産・SUBARUは増加、トヨタは約1割減。予想どおり国内比率の高いスズキが1.4%安。',e:'効き方：国内需要 → 軽が主力のスズキ'},
+ {d:'12/1',w:'火',t:'EUのハイブリッド車輸入枠が始まる／日産がメキシコ工場の売却を発表',r:'EUは域外のハイブリッド車（PHV含む）に国別の数量枠を設定。日本原産は約17万台、最長200日（2027年6月18日まで）。同じ日、日産はメルセデスとの合弁工場COMPASをベトナムのビンファストに約590億円で譲渡すると発表。この日の日産は−0.7%、トヨタは+1.0%。',e:'効き方：通商（欧州向け輸出）／個別企業の再建策'},
+ {d:'12/2',w:'水',t:'ドル円が約4カ月ぶりの160円台後半、それでも日産は8.0%安',r:'米ISM製造業景況指数などが予想を上回り、ドル円は1日のNY市場で一時160.89円。ところが2日の東京では日産が8.0%安の248.3円、マツダ3.4%安、スズキ2.0%安。株探は「円安進行も自動車株への買い意欲は限られる」と報じた。',e:'効き方：円安 → 輸出採算（今週は効かない銘柄が多かった）'},
+ {d:'12/2',w:'水',t:'【答え合わせ】米ADP雇用統計',r:'民間雇用は+7.6万人で、予想（+8万人）をわずかに下回った。ドル円への影響は小さかった。',e:'効き方：米景気 → 米国の新車需要とドル円'},
+ {d:'12/4',w:'金',t:'日経平均が1,665円安で6万円割れ、トヨタは+0.8%',r:'米オープンAIの業績が社内目標に届いていないとの報道でAI・半導体株が急落。日経平均は59,944円。一方、トヨタ+0.8%、ホンダ+0.7%と上昇し、日産（−4.4%）とスズキ（−2.1%）は下げた。',e:'効き方：市場全体 → 業種（自動車はAI株の売りから距離を置かれた）'},
+ {d:'12/4',w:'金',t:'【答え合わせ】米11月雇用統計は予想外のマイナス',r:'非農業部門雇用者数は−0.6万人（予想+9.0万人）、失業率4.0%。ドル円は発表前の161.04円から160.38円まで下げ、160.72円前後で引けた。前号の「予想レンジ157.70〜160.40円」は上限を超えて外れ、「160円を超えるか」は超えた、が答え。',e:'効き方：弱い結果 → ドル安円高（今回は1円未満の小さな反応）'}
+];
+const N=[
+ {d:'12/8',w:'火',t:'7〜9月期GDP改定値・10月国際収支',tag:'fc',r:'日本の景気の確認。自動車の輸出の動きは国際収支に表れる。',e:'効き方：国内景気 → 国内の新車需要'},
+ {d:'12/10',w:'木',t:'FOMCの結果（日本時間4:00）とウォーシュ議長の会見',tag:'fc',r:'0.25%の利上げはほぼ織り込み済み。焦点は2027年の利上げ回数の見通し（市場は2回程度を想定）。',e:'効き方：米金利 → ドル円と米国の自動車ローン金利'},
+ {d:'12/10',w:'木',t:'米11月消費者物価指数（CPI）',tag:'fc',r:'FOMC直後の物価指標。強ければ追加利上げ観測からドル高円安に振れやすい。',e:'効き方：米金利 → ドル円'},
+ {d:'12月中',w:'',t:'為替介入への警戒',tag:'fc',r:'161円台では介入への警戒で上値が抑えられるとの見方。財務相は「断固たる措置」の方針は変わらないと発言（12/2）。日付は決まっていない。',e:'効き方：介入 → 急な円高 → 輸出企業に逆風'},
+ {d:'12/18',w:'金',t:'日銀金融政策決定会合の結果（17〜18日）',tag:'fc',r:'追加利上げ観測がくすぶる。利上げなら円高方向、見送りなら円安に振れる可能性。',e:'効き方：為替 → 輸出採算'},
+ {d:'12月下旬',w:'',t:'大手8社の11月世界生産・販売（日付は要確認）',tag:'fc',r:'10月は5.2%減。中国不振とタイの洪水の影響が11月も続くかを確認する。',e:'効き方：業種全体の需要 → サプライチェーン（部品）'},
+ {d:'1/25',w:'2027',t:'米国の新関税案の公聴会（意見募集は1/5まで）',tag:'fc',r:'自動車は対象外の案。最終案で変わらないかを見る。',e:'効き方：通商 → 自動車の対米輸出'}
+];
+const ev=(x,tag)=>`<div class="ev"><div class="dt">${x.d}<small>${x.w}</small></div><div><h3>${x.t}</h3><p><span class="tag ${x.tag||tag}">${(x.tag||tag)==='res'?'結果':'予想'}</span>${x.r}</p><p class="eff">${x.e}</p></div></div>`;
+document.getElementById('past-list').innerHTML=P.map(x=>ev(x,'res')).join('');
+document.getElementById('next-list').innerHTML=N.map(x=>ev(x,'fc')).join('');
+
+const R=[
+ ['株探 トヨタ 日足（11/20〜12/4）','https://s.kabutan.jp/stocks/7203/historical_prices/daily/'],
+ ['株探 トヨタ（PER・PBR・利回り 12/4）','https://s.kabutan.jp/stocks/7203/'],
+ ['株探 ホンダ 日足','https://s.kabutan.jp/stocks/7267/historical_prices/daily/'],
+ ['株探 ホンダ（PER・PBR・利回り 12/4）','https://s.kabutan.jp/stocks/7267'],
+ ['株トレ 日産 日足','https://www.kabutore.biz/genzaikabuka/7201.html'],
+ ['株探 日産（PER・PBR 12/4）','https://s.kabutan.jp/stocks/7201/'],
+ ['株トレ スズキ 日足','https://www.kabutore.biz/genzaikabuka/7269.html'],
+ ['株探 スズキ（PER・PBR・利回り 12/4）','https://s.kabutan.jp/stocks/7269/'],
+ ['株トレ マツダ 日足','https://www.kabutore.biz/genzaikabuka/7261.html'],
+ ['株探 マツダ（PER・PBR・利回り 12/4）','https://s.kabutan.jp/stocks/7261/'],
+ ['株トレ SUBARU 日足','https://www.kabutore.biz/genzaikabuka/7270.html'],
+ ['株探 SUBARU（PER・PBR・利回り 12/4）','https://s.kabutan.jp/stocks/7270'],
+ ['株探 デンソー 日足','https://s.kabutan.jp/stocks/6902/historical_prices/daily/'],
+ ['みんかぶ トヨタ ニュース一覧（12/1〜12/5の見出し）','https://s.minkabu.jp/stock/7203/news'],
+ ['株探 日産自が大幅続落、円安進行も自動車株への買い意欲限られる（12/2）','https://kabutan.jp/news/marketnews/?b=n202612020479'],
+ ['M&A Online 日産、メキシコの合弁工場COMPASをビンファストに譲渡（12/1）','https://maonline.jp/news/20261201b'],
+ ['NOVAIST EUがハイブリッド車の輸入を12月から暫定制限（11/25）','https://novaist.jp/articles/eu-hybrid-car-import-quotas/'],
+ ['レスポンス（carview）EU、域外のハイブリッド車に緊急輸入制限（11/25）','https://carview.yahoo.co.jp/news/detail/e35c98fa23ea9ad1349d8ea477e75a920f04d632'],
+ ['nippon.com（時事通信）11月新車販売、3.6%減（12/1）','https://www.nippon.com/ja/articles/-/58264'],
+ ['トランスカー 11月の国内新車販売（登録車・軽の内訳）','https://transcarweb.com/2612-japan-newcar-sales-november/'],
+ ['ニュースイッチ 新車販売、ダイハツ・スバル・日産は増加（12/1）','https://newswitch.jp/p/50978'],
+ ['日経 11月の国内新車販売、トヨタは1割減（12/1）','https://www.nikkei.com/article/DGXZQOUC014760R01C26A2000000/'],
+ ['熊本日日新聞（共同通信）11月の車名別販売（12/4）','https://kumanichi.com/articles/2065185'],
+ ['OANDA ドル円が約4か月ぶりの160円台後半（12/2）','https://www.oanda.jp/lab-education/?p=135312'],
+ ['Fox Business ADP 11月民間雇用+7.6万人（12/2）','https://www.foxbusiness.com/economy/private-sector-added-76000-jobs-november-below-expectations-adp-says.amp'],
+ ['OANDA 日経平均が6万円割れ、1,665円安（12/4）','https://www.oanda.jp/lab-education/market_news/20261204_nikkei_60000_drop/'],
+ ['OANDA 11月米雇用統計は−0.6万人（12/4）','https://www.oanda.jp/lab-education/market_news/nfp-nov-2026-review/'],
+ ['みんかぶFX ドル円は160円台半ばでの推移（12/5）','https://fx.minkabu.jp/news/386313'],
+ ['外為どっとコム 今日のドル円（12/7・先週末の引け値）','https://www.gaitame.com/media/entry/2026/12/07/062056'],
+ ['外為どっとコム 12/7週のイベント予定','https://www.gaitame.com/media/entry/2026/12/06/070000'],
+ ['OANDA ドル円・週間まとめ（12/5）','https://www.oanda.jp/lab-education/market_news/weekly-usdjpy-20261205/'],
+ ['OANDA ドル円 週間まとめ（11/28・前週末値）','https://www.oanda.jp/lab-education/market_news/weekly-usdjpy-20261128/']
+];
+document.getElementById('src-list').innerHTML=R.map(([t,u])=>`<li><a href="${u}">${t}</a></li>`).join('');
+}
+</script>
+</body>
+</html>
