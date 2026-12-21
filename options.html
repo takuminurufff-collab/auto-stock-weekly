@@ -68,17 +68,17 @@ footer a{color:var(--ink)}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="mast"><b>オプション損益シミュレーター</b><span>担当銘柄 ファーストリテイリング（9983）｜株価は2026年12月18日終値｜作成 12月21日</span></div>
-  <h1>ファーストリテイリングが満期にいくらなら、どの戦略がいくら得か損か</h1>
+  <div class="mast"><b>オプション損益シミュレーター</b><span>任天堂（7974）｜株価は2026年12月18日終値｜作成 12月21日</span></div>
+  <h1>任天堂の株価が満期にいくらなら、どの戦略がいくら得か損か</h1>
   <p class="lead">現物買い・カラ売り・コール買い・プット買い・現物＋プットの5つの戦略の、満期の損益を比べます。株価・行使価格・プレミアム・株数を変えると、グラフと表がすぐに変わります。</p>
   <p class="warn"><b>手数料・税金・貸株料・金利は含みません。</b>プレミアムは講義の決まりにならって株価の4%とした仮の数字で、実際の値段ではありません。満期の損益だけを示しています（満期前の時間価値は含みません）。</p>
 </div></header>
 
 <section class="band" id="sim"><div class="wrap main">
   <div class="in">
-    <label for="s0">今の株価（円）</label><input id="s0" type="number" inputmode="numeric" step="10" value="76550"><small>12/18終値 76,550円（Yahoo!ファイナンス）</small>
-    <label for="k">行使価格（円）</label><input id="k" type="number" inputmode="numeric" step="10" value="76550"><small>今の株価と同じ（アット・ザ・マネー）</small>
-    <label for="pm">プレミアム（1株あたり・円）</label><input id="pm" type="number" inputmode="numeric" step="1" value="3062"><small>株価の4%（仮の数字）</small>
+    <label for="s0">今の株価（円）</label><input id="s0" type="number" inputmode="numeric" step="10" value="9000"><small>12/18終値 9,000円（Yahoo!ファイナンス）</small>
+    <label for="k">行使価格（円）</label><input id="k" type="number" inputmode="numeric" step="10" value="9000"><small>今の株価と同じ（アット・ザ・マネー）</small>
+    <label for="pm">プレミアム（1株あたり・円）</label><input id="pm" type="number" inputmode="numeric" step="1" value="360"><small>株価の4%（仮の数字）</small>
     <label for="q">株数</label><select id="q"><option>100</option><option>200</option><option>500</option></select>
     <p style="margin-top:14px"><button type="button" id="reset">最初の値に戻す</button></p>
   </div>
@@ -118,12 +118,12 @@ footer a{color:var(--ink)}
 </div></section>
 
 <footer class="band"><div class="wrap">
-  <p>iU「AIを用いた資産形成」Day12 損益シミュレーター｜24IM0104 水野匠｜株価の出典：<a href="https://finance.yahoo.co.jp/quote/9983.T">Yahoo!ファイナンス ファーストリテイリング（2026年12月18日終値 76,550円）</a></p>
+  <p>iU「AIを用いた資産形成」Day12 損益シミュレーター｜24IM0104 水野匠｜株価の出典：<a href="https://finance.yahoo.co.jp/quote/7974.T">Yahoo!ファイナンス 任天堂（2026年12月18日終値 9,000円）</a></p>
 </div></footer>
 
 <script>
 {
-const DEF={s0:76550,k:76550,pm:3062,q:100};
+const DEF={s0:9000,k:9000,pm:360,q:100};
 const ST=[
  {id:'long',n:'現物買い',f:(S,s0,k,p)=>S-s0},
  {id:'short',n:'カラ売り',f:(S,s0,k,p)=>s0-S},
