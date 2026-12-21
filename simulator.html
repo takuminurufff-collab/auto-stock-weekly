@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>オプション損益シミュレーター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 新聞の経済面。結論が見出し、数字には日付と前提
+   IDEA: 時刻表のように、満期の株価ごとの損益を一覧で引ける
+   PICTURE: 5つの戦略の損益線を重ねた大きな折れ線グラフ
+   COLOUR and TYPE: 白・黒・シグナルレッド・グレー＋線の区別用に3色／Archivo + Noto Sans JP
+   LAYOUT: 太い上罫、入力は上に一列、グラフ、表の順 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#111,#f2f2f2);--line:light-dark(#dcdcdc,#2c2c2c);--red:#e4002b;--panel:light-dark(#f4f4f4,#181818);
+--s0:light-dark(#111,#f2f2f2);--s1:#e4002b;--s2:light-dark(#1f5fbf,#6fa3ff);--s3:light-dark(#b26b00,#f0a640);--s4:light-dark(#127a4a,#4fc98c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Archivo","Noto Sans JP",sans-serif;font-variation-settings:"wdth" 112;font-feature-settings:"tnum"}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(24px,3.5vw,56px) max(5vw,16px)}
+.band+.band{padding-top:0}
+header.top{border-top:10px solid var(--rule);padding:18px max(5vw,16px) 0}
+.mast{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:12px}
+.mast b{font-family:"Archivo",sans-serif;font-variation-settings:"wdth" 125;font-weight:800;font-size:20px}
+.mast span{color:var(--grey);font-size:14px}
+h1{font-size:clamp(28px,4.2vw,46px);line-height:1.15;font-weight:900;margin:26px 0 12px;text-wrap:balance;max-width:24em}
+.lead{font-size:17px;max-width:46em;margin:0}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.25;font-weight:900;margin:0 0 6px;padding-top:14px;border-top:4px solid var(--rule);text-wrap:balance}
+.sub{color:var(--grey);font-size:14px;margin:0 0 16px}
+.ctl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+@media(max-width:900px){.ctl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.c{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
+.c label{display:block;font-size:14px;font-weight:700}
+.c input[type=number]{font:inherit;font-size:18px;font-family:"Archivo",sans-serif;font-weight:800;width:100%;min-height:44px;padding:4px 8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:2px;margin:4px 0}
+.c input[type=range]{width:100%;height:36px;accent-color:var(--red);margin:0}
+.c small{display:block;color:var(--grey);font-size:13px;line-height:1.4}
+.tog{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.tog label{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:2px solid var(--line);border-radius:2px;cursor:pointer;font-size:15px}
+.tog input{width:18px;height:18px;accent-color:var(--red)}
+.tog i{display:inline-block;width:22px;height:4px}
+.tog label:has(input:checked){border-color:var(--ink)}
+.fig{position:relative;min-height:380px;border-top:4px solid var(--rule)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-family:"Archivo","Noto Sans JP",sans-serif;font-size:12px;fill:var(--grey)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{border-bottom:2px solid var(--rule);font-size:13px;color:var(--grey);font-weight:500}
+td.neg{color:var(--red)}
+tr.zero td{background:var(--panel);font-weight:700}
+.key{display:inline-block;width:14px;height:4px;vertical-align:middle;margin-right:6px}
+.calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:760px){.calc{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);padding:18px 20px}
+.box h3{margin:0 0 8px;font-size:18px}
+.box dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0;font-size:15px}
+.box dt{color:var(--grey)}.box dd{margin:0;text-align:right}
+.box dd.tot{font-weight:800;font-size:18px;border-top:1px solid var(--line);padding-top:4px}
+.box p{margin:10px 0 0;font-size:14px}
+.ok{color:var(--red);font-weight:800}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:2px;margin:0 8px 12px 0}
+ul.notes{padding-left:1.2em;margin:0;max-width:52em}ul.notes li{margin-bottom:6px}
+footer{border-top:10px solid var(--rule);font-size:14px;color:var(--grey)}
+footer a{color:var(--ink)}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="mast"><b>オプション損益シミュレーター</b><span>担当銘柄：ファーストリテイリング（9983）｜株価は2026年12月18日終値｜作成 12月21日</span></div>
+  <h1>株価が下がっても、損はどこで止まるのか</h1>
+  <p class="lead">満期の株価ごとに、5つの戦略の損益を重ねて表示します。株価・行使価格・プレミアム・株数を変えると、グラフと表がその場で変わります。プレミアムは講義と同じく株価の4%という仮の数字で、手数料・税金・貸株料は含みません。</p>
+</div></header>
+
+<section class="band" id="sim"><div class="wrap">
+  <div class="ctl">
+    <div class="c"><label for="p0">今の株価（円）</label><input type="number" id="p0" value="76550" min="1" step="10"><small>12/18終値 76,550円</small></div>
+    <div class="c"><label for="k">行使価格（円）</label><input type="number" id="k" value="76550" min="1" step="10"><input type="range" id="kr" min="50" max="150" value="100" aria-label="行使価格（今の株価に対する％）"><small id="kh"></small></div>
+    <div class="c"><label for="pr">プレミアム（円・1株あたり）</label><input type="number" id="pr" value="3062" min="0" step="1"><input type="range" id="prr" min="0" max="10" step="0.5" value="4" aria-label="プレミアム（株価に対する％）"><small id="prh"></small></div>
+    <div class="c"><label for="n">株数</label><input type="number" id="n" value="100" min="1" step="100"><small>単元は100株</small></div>
+  </div>
+  <div class="tog" id="tog"></div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="満期株価ごとの戦略別損益グラフ"></svg></div>
+  <p class="sub" style="margin-top:8px">横軸：満期の株価（今の株価の50〜150%）／縦軸：損益（円）。点線は損益0、縦の点線は今の株価。行使価格が今の株価と同じとき、コール買いと現物＋プットは同じ形になり、線が重なります。</p>
+</div></section>
+
+<section class="band" id="be"><div class="wrap">
+  <h2>損益分岐点と最大の損</h2>
+  <div class="scroll"><table><thead><tr><th>戦略</th><th>損益分岐点（満期株価）</th><th>最大の損</th><th>最大の得</th></tr></thead><tbody id="betb"></tbody></table></div>
+</div></section>
+
+<section class="band" id="t20"><div class="wrap">
+  <h2>株価が±20%動いたときの損益（4戦略）</h2>
+  <p class="sub">提出用の表です。行使価格＝今の株価、プレミアム＝株価の4%、100株のとき。</p>
+  <div class="scroll"><table><thead id="t20h"></thead><tbody id="t20b"></tbody></table></div>
+</div></section>
+
+<section class="band" id="t30"><div class="wrap">
+  <h2>−30%〜＋30%（10%刻み）の損益表（5戦略）</h2>
+  <div class="scroll"><table><thead id="t30h"></thead><tbody id="t30b"></tbody></table></div>
+</div></section>
+
+<section class="band" id="chk"><div class="wrap">
+  <h2>手計算での検算</h2>
+  <p class="sub">コール：（満期株価 − 行使価格 − プレミアム）× 株数（満期株価が行使価格より下なら −プレミアム × 株数）。プット：（行使価格 − 満期株価 − プレミアム）× 株数。</p>
+  <label for="cs" class="sub" style="display:inline">検算する戦略と満期株価</label><br>
+  <select id="cs"><option value="call">コール買い</option><option value="put">プット買い</option></select>
+  <select id="cp"></select>
+  <div class="calc"><div class="box" id="calc"></div>
+    <div class="box"><h3>AIの数字の確かめ方</h3>
+      <p style="margin-top:0">カラ売りの線は右下がりになっているか。</p>
+      <p>コール・プットの最大の損が「プレミアム × 株数」を超えていないか。</p>
+      <p>満期の前は「時間価値」があるので、実際の損益は折れ線ではなく曲線になる。このグラフは満期の時点だけを示している。</p>
+    </div></div>
+</div></section>
+
+<section class="band" id="note"><div class="wrap">
+  <h2>前提と注意</h2>
+  <ul class="notes">
+    <li>株価76,550円は2026年12月18日の東証終値（出典：<a href="https://finance.yahoo.co.jp/quote/9983.T">Yahoo!ファイナンス</a>）。</li>
+    <li>プレミアム（株価の4%）は講義資料と同じ説明用の仮の数字で、実際の気配値ではありません。</li>
+    <li>手数料・税金・貸株料・逆日歩・配当落調整金は含みません。カラ売りは理論上、損に上限がありません。</li>
+    <li>学習用のシミュレーターです。特定の取引をすすめるものではありません。</li>
+  </ul>
+</div></section>
+
+<footer class="band"><div class="wrap"><p>iU「AIを用いた資産形成」Day12 損益シミュレーター｜24IM0104 水野匠</p></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=[
+ {k:'long',l:'現物買い',c:'--s0',f:(s,v)=>(s-v.p0)*v.n},
+ {k:'short',l:'カラ売り',c:'--s1',f:(s,v)=>(v.p0-s)*v.n},
+ {k:'call',l:'コール買い',c:'--s2',f:(s,v)=>(Math.max(s-v.k,0)-v.pr)*v.n},
+ {k:'put',l:'プット買い',c:'--s3',f:(s,v)=>(Math.max(v.k-s,0)-v.pr)*v.n},
+ {k:'pp',l:'現物＋プット',c:'--s4',f:(s,v)=>(s-v.p0+Math.max(v.k-s,0)-v.pr)*v.n}
+];
+const on={long:1,short:1,call:1,put:1,pp:1};
+$('tog').innerHTML=S.map(s=>`<label><input type="checkbox" id="t-${s.k}" checked><i style="background:var(${s.c})"></i>${s.l}</label>`).join('');
+const yen=v=>(v<0?'−':v>0?'+':'')+Math.abs(Math.round(v)).toLocaleString('ja-JP');
+const pl=v=>Math.round(v).toLocaleString('ja-JP');
+const get=()=>({p0:+$('p0').value||1,k:+$('k').value||1,pr:+$('pr').value||0,n:+$('n').value||1});
+function be(v){return{long:{b:pl(v.p0)+'円',lo:'−'+pl(v.p0*v.n)+'円（株価0円のとき）',hi:'上限なし'},
+ short:{b:pl(v.p0)+'円',lo:'上限なし（株価が上がるほど損）',hi:'+'+pl(v.p0*v.n)+'円（株価0円のとき）'},
+ call:{b:pl(v.k+v.pr)+'円',lo:'−'+pl(v.pr*v.n)+'円（プレミアム×株数）',hi:'上限なし'},
+ put:{b:pl(v.k-v.pr)+'円',lo:'−'+pl(v.pr*v.n)+'円（プレミアム×株数）',hi:'+'+pl((v.k-v.pr)*v.n)+'円（株価0円のとき）'},
+ pp:{b:pl(v.p0+v.pr)+'円',lo:yen((v.k-v.p0-v.pr)*v.n)+'円（株価が行使価格以下のとき）',hi:'上限なし'}}}
+function tbl(hid,bid,pcts,keys,v){
+  const ss=S.filter(s=>keys.includes(s.k));
+  $(hid).innerHTML=`<tr><th>満期株価の変化</th><th>満期株価（円）</th>${ss.map(s=>`<th><span class="key" style="background:var(${s.c})"></span>${s.l}</th>`).join('')}</tr>`;
+  $(bid).innerHTML=pcts.map(p=>{const s=v.p0*(1+p/100);return `<tr${p===0?' class="zero"':''}><td>${p>0?'+':''}${p}%</td><td class="num">${pl(s)}</td>${ss.map(x=>{const r=x.f(s,v);return `<td class="num${r<0?' neg':''}">${yen(r)}</td>`}).join('')}</tr>`}).join('');
+}
+function draw(){
+  const v=get(),svg=$('svg'),W=svg.clientWidth,H=svg.clientHeight,narrow=W<520;
+  const L=narrow?54:84,R=12,T=16,B=34,x0=v.p0*0.5,x1=v.p0*1.5;
+  const act=S.filter(s=>on[s.k]);let lo=0,hi=0;
+  act.forEach(s=>[x0,v.k,x1].forEach(x=>{const r=s.f(x,v);lo=Math.min(lo,r);hi=Math.max(hi,r)}));
+  if(lo===hi){lo=-1;hi=1}const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
+  const X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>T+(hi-y)/(hi-lo)*(H-T-B);
+  let g='';
+  const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),nice=[1,2,5,10].map(m=>m*step).find(s=>(hi-lo)/s<=6)||step*10;
+  for(let y=Math.ceil(lo/nice)*nice;y<=hi;y+=nice){g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${narrow?(y/1e6).toFixed(1)+'M':(y/1e4).toLocaleString('ja-JP')+'万'}</text>`}
+  const xt=narrow?[0.5,1,1.5]:[0.5,0.7,0.8,0.9,1,1.1,1.2,1.3,1.5];
+  xt.forEach((r,i)=>{const x=v.p0*r;g+=`<text x="${X(x)}" y="${H-12}" text-anchor="${i===0?'start':i===xt.length-1?'end':'middle'}">${narrow?Math.round(r*100)+'%':pl(x)}</text>`});
+  g+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+  g+=`<line x1="${X(v.p0)}" x2="${X(v.p0)}" y1="${T}" y2="${H-B}" stroke="var(--grey)" stroke-dasharray="2 4"/>`;
+  act.forEach(s=>{const pts=[x0,Math.min(Math.max(v.k,x0),x1),x1].map(x=>`${X(x).toFixed(1)},${Y(s.f(x,v)).toFixed(1)}`).join(' ');g+=`<polyline points="${pts}" fill="none" stroke="var(${s.c})" stroke-width="3" stroke-linejoin="round"/>`});
+  svg.innerHTML=g;
+}
+function calc(){
+  const v=get(),t=$('cs').value,s=+$('cp').value,isC=t==='call';
+  const intr=isC?Math.max(s-v.k,0):Math.max(v.k-s,0),app=S.find(x=>x.k===t).f(s,v),hand=(intr-v.pr)*v.n;
+  $('calc').innerHTML=`<h3>${isC?'コール買い':'プット買い'}（満期株価 ${pl(s)}円）</h3><dl>
+  <dt>${isC?'満期株価 − 行使価格':'行使価格 − 満期株価'}</dt><dd class="num">${pl(isC?s-v.k:v.k-s)}円${intr===0?'（マイナスなので権利を使わず0円）':''}</dd>
+  <dt>− プレミアム</dt><dd class="num">−${pl(v.pr)}円</dd>
+  <dt>× 株数</dt><dd class="num">× ${pl(v.n)}株</dd>
+  <dt>手計算</dt><dd class="num tot">${yen(hand)}円</dd>
+  <dt>アプリの値</dt><dd class="num tot">${yen(app)}円</dd></dl>
+  <p class="${Math.round(hand)===Math.round(app)?'ok':''}">${Math.round(hand)===Math.round(app)?'一致しました。':'一致しません。入力を確かめてください。'}</p>`;
+}
+function syncHints(){const v=get();$('kh').textContent='今の株価の'+Math.round(v.k/v.p0*100)+'%';$('prh').textContent='株価の'+(v.pr/v.p0*100).toFixed(1)+'%（仮の数字）'}
+function render(){
+  const v=get();syncHints();draw();
+  const b=be(v);$('betb').innerHTML=S.map(s=>`<tr><td><span class="key" style="background:var(${s.c})"></span>${s.l}</td><td class="num">${b[s.k].b}</td><td>${b[s.k].lo}</td><td>${b[s.k].hi}</td></tr>`).join('');
+  tbl('t20h','t20b',[-20,0,20],['long','short','call','put'],v);
+  tbl('t30h','t30b',[-30,-20,-10,0,10,20,30],S.map(s=>s.k),v);
+  const cur=$('cp').value;$('cp').innerHTML=[-30,-20,-10,0,10,20,30].map(p=>{const s=Math.round(v.p0*(1+p/100));return `<option value="${s}">${p>0?'+':''}${p}%（${pl(s)}円）</option>`}).join('');
+  const opt=[...$('cp').options].find(o=>o.value===cur);$('cp').value=opt?cur:String(Math.round(v.p0*1.2));
+  calc();
+}
+$('p0').addEventListener('input',()=>{const p=+$('p0').value||1;$('k').value=Math.round(p*$('kr').value/100);$('pr').value=Math.round(p*$('prr').value/100);render()});
+$('kr').addEventListener('input',()=>{$('k').value=Math.round(get().p0*$('kr').value/100);render()});
+$('prr').addEventListener('input',()=>{$('pr').value=Math.round(get().p0*$('prr').value/100);render()});
+['k','pr','n'].forEach(id=>$(id).addEventListener('input',render));
+$('tog').addEventListener('change',e=>{on[e.target.id.slice(2)]=e.target.checked?1:0;draw()});
+$('cs').addEventListener('change',calc);$('cp').addEventListener('change',calc);
+const ro=new ResizeObserver(draw);ro.observe($('svg'));
+render();
+}
+</script>
+</body>
+</html>
